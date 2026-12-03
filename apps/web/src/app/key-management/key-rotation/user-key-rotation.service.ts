@@ -466,15 +466,14 @@ export class UserKeyRotationService {
     }
 
     // The agent-access PSK is wrapped with the user key, so each connection must be re-wrapped on
-    // rotation. Gated behind the feature flag; when off no connections are stored, so this is empty.
-    let rotatedConnectedApps: Awaited<ReturnType<ConnectedAppService["getRotatedData"]>> = [];
-    if (await this.configService.getFeatureFlag(FeatureFlag.LoginWithBitwarden)) {
-      rotatedConnectedApps = await this.connectedAppService.getRotatedData(
-        originalUserKey,
-        newUnencryptedUserKey,
-        user.id,
-      );
-    }
+    // rotation. Run unconditionally (not flag-gated): connections created while the flag was on still
+    // exist if it is later turned off, and the server rejects a rotation that omits any of them.
+    // `getRotatedData` returns an empty array when the user has no connections.
+    const rotatedConnectedApps = await this.connectedAppService.getRotatedData(
+      originalUserKey,
+      newUnencryptedUserKey,
+      user.id,
+    );
 
     return new UserDataRequest(rotatedCiphers, rotatedFolders, rotatedSends, rotatedConnectedApps);
   }
