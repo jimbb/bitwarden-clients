@@ -75,6 +75,25 @@ describe("BitTotpCountdownComponent", () => {
     });
   });
 
+  it("uses the optional totpKey input instead of cipher.login.totp", (done) => {
+    component.cipher = undefined;
+    component.totpKey = mockCipher2.login.totp;
+    component.ngOnChanges({
+      totpKey: {
+        currentValue: mockCipher2.login.totp,
+        previousValue: undefined,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+
+    component.totpInfo$?.subscribe((info) => {
+      expect(totpService.getCode$).toHaveBeenCalledWith(mockCipher2.login.totp);
+      expect(info.totpCode).toBe(mockTotpResponse2.code);
+      done();
+    });
+  });
+
   it("updates totpInfo$ when cipher changes", (done) => {
     component.cipher = mockCipher2;
     component.ngOnChanges({
