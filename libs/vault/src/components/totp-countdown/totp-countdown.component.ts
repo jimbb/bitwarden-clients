@@ -25,7 +25,14 @@ import { TypographyModule } from "@bitwarden/components";
 export class BitTotpCountdownComponent implements OnInit, OnChanges {
   // FIXME(https://bitwarden.atlassian.net/browse/CL-903): Migrate to Signals
   // eslint-disable-next-line @angular-eslint/prefer-signals
-  @Input({ required: true }) cipher!: CipherView;
+  @Input() cipher?: CipherView;
+  /**
+   * TOTP key used instead of `cipher.login.totp` when set, so a custom field can
+   * show its own code. Existing callers pass `cipher` and leave this unset.
+   */
+  // FIXME(https://bitwarden.atlassian.net/browse/CL-903): Migrate to Signals
+  // eslint-disable-next-line @angular-eslint/prefer-signals
+  @Input() totpKey?: string;
   // FIXME(https://bitwarden.atlassian.net/browse/CL-903): Migrate to Signals
   // eslint-disable-next-line @angular-eslint/prefer-output-emitter-ref
   @Output() sendCopyCode = new EventEmitter();
@@ -42,14 +49,15 @@ export class BitTotpCountdownComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (changes["cipher"]) {
+    if (changes["cipher"] || changes["totpKey"]) {
       this.setTotpInfo();
     }
   }
 
   private setTotpInfo(): void {
-    this.totpInfo$ = this.cipher?.login?.totp
-      ? this.totpService.getCode$(this.cipher.login.totp).pipe(
+    const key = this.totpKey || this.cipher?.login?.totp;
+    this.totpInfo$ = key
+      ? this.totpService.getCode$(key).pipe(
           map((response) => {
             const epoch = Math.round(new Date().getTime() / 1000.0);
             const mod = epoch % response.period;
